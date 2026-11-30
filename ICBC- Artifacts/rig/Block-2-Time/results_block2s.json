@@ -1,0 +1,385 @@
+{
+  "environment": {
+    "os": "Linux 6.6.87.2-microsoft-standard-WSL2 (x86_64)",
+    "cpu": "AMD Ryzen 5 5600 6-Core Processor",
+    "python": "3.12.3",
+    "web3py": "7.14.0",
+    "anvil": "anvil 0.2.0 (10f1402 2024-05-25T00:17:06.450190017Z)",
+    "solc": "0.8.25+commit.b61c2a91",
+    "evm_target": "paris",
+    "acapy": "1.2.0",
+    "kubo": "0.39.0",
+    "chain_mode": "block-time=2s",
+    "anvil_automine": false,
+    "scope": "single machine, localhost, WAN latency excluded",
+    "receipt_poll_ms": 5.0,
+    "client_threads": 64
+  },
+  "deployment_gas": {
+    "DIDRegistry": 429737,
+    "AgentRegistry": 738975,
+    "CredentialRegistry": 518287,
+    "DelegationRegistry": 352260,
+    "AgentWallet": 509498
+  },
+  "gas_profile": [
+    {
+      "op": "P1 registerDID",
+      "gas": 158156,
+      "note": ""
+    },
+    {
+      "op": "P2 registerAgent (owner's 1st agent)",
+      "gas": 240189,
+      "note": "new array slot + sig check"
+    },
+    {
+      "op": "P2 registerAgent (owner's 2nd+ agent)",
+      "gas": 223057,
+      "note": "sig check"
+    },
+    {
+      "op": "P2 deactivateAgent",
+      "gas": 33349,
+      "note": ""
+    },
+    {
+      "op": "P3 issueCredential",
+      "gas": 227965,
+      "note": ""
+    },
+    {
+      "op": "P5 revokeCredential",
+      "gas": 47961,
+      "note": ""
+    },
+    {
+      "op": "P6 setPermission (fresh agent)",
+      "gas": 137558,
+      "note": "new storage slots"
+    },
+    {
+      "op": "P6 setPermission (update existing)",
+      "gas": 43658,
+      "note": "slot rewrite"
+    },
+    {
+      "op": "P6 revokePermission",
+      "gas": 28940,
+      "note": ""
+    },
+    {
+      "op": "P6 executeTrade (new recipient account)",
+      "gas": 97188,
+      "note": "includes new-account cost"
+    },
+    {
+      "op": "P6 executeTrade (burn addr, 1st call)",
+      "gas": 96972,
+      "note": "may include new-account cost"
+    },
+    {
+      "op": "P6 executeTrade (burn addr, steady)",
+      "gas": 71972,
+      "note": ""
+    },
+    {
+      "op": "P6 executeTrade (budgeted, 1st in epoch)",
+      "gas": 94467,
+      "note": "new spent slot"
+    },
+    {
+      "op": "P6 executeTrade (budgeted, steady)",
+      "gas": 77367,
+      "note": "spent slot update"
+    }
+  ],
+  "security": [
+    {
+      "scenario": "S1  Non-issuer revokes credential",
+      "blocked": 10,
+      "repeats": 10,
+      "control_ok": 10,
+      "observed_reason": "('execution reverted: revert: Not authorized issuer', '0x08c379a0000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000154e6f7420617574686f72697a6564206973737565720000000000000000000000')",
+      "verdict": "PASS"
+    },
+    {
+      "scenario": "S2  Non-issuer issues credential",
+      "blocked": 10,
+      "repeats": 10,
+      "control_ok": 10,
+      "observed_reason": "('execution reverted: revert: Not authorized issuer', '0x08c379a0000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000154e6f7420617574686f72697a6564206973737565720000000000000000000000')",
+      "verdict": "PASS"
+    },
+    {
+      "scenario": "S3  Register agent under victim's owner DID",
+      "blocked": 10,
+      "repeats": 10,
+      "control_ok": 10,
+      "observed_reason": "('execution reverted: revert: Caller does not own ownerDID', '0x08c379a00000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000001c43616c6c657220646f6573206e6f74206f776e206f776e657244494400000000')",
+      "verdict": "PASS"
+    },
+    {
+      "scenario": "S3b Re-register existing agent DID (overwrite)",
+      "blocked": 10,
+      "repeats": 10,
+      "control_ok": 10,
+      "observed_reason": "('execution reverted: revert: Agent DID already exists!', '0x08c379a0000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000194167656e742044494420616c7265616479206578697374732100000000000000')",
+      "verdict": "PASS"
+    },
+    {
+      "scenario": "S4  Revoked credential reports Revoked",
+      "blocked": 10,
+      "repeats": 10,
+      "control_ok": 10,
+      "observed_reason": "status=Revoked",
+      "verdict": "PASS"
+    },
+    {
+      "scenario": "S5  Re-issue same credID to un-revoke",
+      "blocked": 10,
+      "repeats": 10,
+      "control_ok": 10,
+      "observed_reason": "('execution reverted: revert: Credential already exists', '0x08c379a00000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000001943726564656e7469616c20616c72656164792065786973747300000000000000')",
+      "verdict": "PASS"
+    },
+    {
+      "scenario": "S6  Trade after delegation revoked",
+      "blocked": 10,
+      "repeats": 10,
+      "control_ok": 10,
+      "observed_reason": "('execution reverted: revert: ACCESS DENIED: Delegation Policy Violation', '0x08c379a00000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000002a4143434553532044454e4945443a2044656c65676174696f6e20506f6c6963792056696f6c6174696f6e00000000000000000000000000000000000000000000')",
+      "verdict": "PASS"
+    },
+    {
+      "scenario": "S7  Trade above delegated limit",
+      "blocked": 10,
+      "repeats": 10,
+      "control_ok": 10,
+      "observed_reason": "('execution reverted: revert: ACCESS DENIED: Delegation Policy Violation', '0x08c379a00000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000002a4143434553532044454e4945443a2044656c65676174696f6e20506f6c6963792056696f6c6174696f6e00000000000000000000000000000000000000000000')",
+      "verdict": "PASS"
+    },
+    {
+      "scenario": "S8  Non-owner revokes another's delegation",
+      "blocked": 10,
+      "repeats": 10,
+      "control_ok": 10,
+      "observed_reason": "('execution reverted: revert: No active delegation', '0x08c379a0000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000144e6f206163746976652064656c65676174696f6e000000000000000000000000')",
+      "verdict": "PASS"
+    },
+    {
+      "scenario": "S9  Trade after delegation expired",
+      "blocked": 10,
+      "repeats": 10,
+      "control_ok": 10,
+      "observed_reason": "('execution reverted: revert: ACCESS DENIED: Delegation Policy Violation', '0x08c379a00000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000002a4143434553532044454e4945443a2044656c65676174696f6e20506f6c6963792056696f6c6174696f6e00000000000000000000000000000000000000000000')",
+      "verdict": "PASS"
+    },
+    {
+      "scenario": "S10 Delegated but unregistered agent trades",
+      "blocked": 10,
+      "repeats": 10,
+      "control_ok": 10,
+      "observed_reason": "('execution reverted: revert: AGENT NOT REGISTERED', '0x08c379a0000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000144147454e54204e4f542052454749535445524544000000000000000000000000')",
+      "verdict": "PASS"
+    },
+    {
+      "scenario": "S11 Bind agent key without its signature",
+      "blocked": 10,
+      "repeats": 10,
+      "control_ok": 10,
+      "observed_reason": "('execution reverted: revert: Invalid agent signature', '0x08c379a000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000017496e76616c6964206167656e74207369676e6174757265000000000000000000')",
+      "verdict": "PASS"
+    },
+    {
+      "scenario": "S12 Trade after agent identity deactivated",
+      "blocked": 10,
+      "repeats": 10,
+      "control_ok": 10,
+      "observed_reason": "('execution reverted: revert: AGENT NOT REGISTERED', '0x08c379a0000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000144147454e54204e4f542052454749535445524544000000000000000000000000')",
+      "verdict": "PASS"
+    },
+    {
+      "scenario": "S13 Second DID with a used gov ID (Sybil)",
+      "blocked": 10,
+      "repeats": 10,
+      "control_ok": 10,
+      "observed_reason": "('0x2e687a78', '0x2e687a78')",
+      "verdict": "PASS"
+    },
+    {
+      "scenario": "S14 Re-register an existing DID (takeover)",
+      "blocked": 10,
+      "repeats": 10,
+      "control_ok": 10,
+      "observed_reason": "('0x338c38da', '0x338c38da')",
+      "verdict": "PASS"
+    },
+    {
+      "scenario": "S15 Outsider anchors DID, skipping IRM (KYC bypass)",
+      "blocked": 10,
+      "repeats": 10,
+      "control_ok": 10,
+      "observed_reason": "('0x82b42900', '0x82b42900')",
+      "verdict": "PASS"
+    },
+    {
+      "scenario": "S16 Many small trades exceed total budget",
+      "blocked": 10,
+      "repeats": 10,
+      "control_ok": 10,
+      "observed_reason": "('execution reverted: revert: ACCESS DENIED: Budget Exhausted', '0x08c379a00000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000001f4143434553532044454e4945443a204275646765742045786861757374656400')",
+      "verdict": "PASS"
+    }
+  ],
+  "latency": {
+    "P1_registerDID": {
+      "gas_mean": 158164,
+      "acapy_ms": 14.809565333356053,
+      "ipfs_ms": 17.231328000040474,
+      "chain_ms": 1967.0049360999656,
+      "total_ms": {
+        "n": 30,
+        "mean": 1999.0477982999284,
+        "median": 1998.3550999997988,
+        "sd": 2.701684810388496,
+        "p95": 2002.9083920003359
+      }
+    },
+    "P2_registerAgent": {
+      "gas_mean": 240167.53333333333,
+      "acapy_ms": 13.29220953333182,
+      "ipfs_ms": 16.628917033312973,
+      "chain_ms": 1971.2920901666923,
+      "total_ms": {
+        "n": 30,
+        "mean": 2001.21549676666,
+        "median": 2000.469103999876,
+        "sd": 3.087512785194699,
+        "p95": 2005.33683499998
+      }
+    },
+    "P3_issueCred": {
+      "gas_mean": 227956.6,
+      "acapy_ms": 0.0,
+      "ipfs_ms": 17.94208119998378,
+      "chain_ms": 1981.548568399997,
+      "total_ms": {
+        "n": 30,
+        "mean": 1999.492085966661,
+        "median": 1999.851013000125,
+        "sd": 2.9406316548433105,
+        "p95": 2004.0176850002354
+      }
+    },
+    "P5_revokeCred": {
+      "gas_mean": 47959.4,
+      "acapy_ms": 0.0,
+      "ipfs_ms": 0.0,
+      "chain_ms": 1999.864459566652,
+      "total_ms": {
+        "n": 30,
+        "mean": 1999.864459566652,
+        "median": 2000.2022354999553,
+        "sd": 3.0573430038470333,
+        "p95": 2004.1878259999066
+      }
+    },
+    "P6_setPermission": {
+      "gas_mean": 137557.6,
+      "acapy_ms": 0.0,
+      "ipfs_ms": 0.0,
+      "chain_ms": 2000.0008800333337,
+      "total_ms": {
+        "n": 30,
+        "mean": 2000.0008800333337,
+        "median": 1999.7803125002065,
+        "sd": 2.910853605057914,
+        "p95": 2006.0941269998693
+      }
+    },
+    "P6_executeTrade": {
+      "gas_mean": 71972,
+      "acapy_ms": 0.0,
+      "ipfs_ms": 0.0,
+      "chain_ms": 2000.4479597333557,
+      "total_ms": {
+        "n": 30,
+        "mean": 2000.4479597333557,
+        "median": 2000.9908555000493,
+        "sd": 3.192115848602948,
+        "p95": 2005.700399000034
+      }
+    }
+  },
+  "scaling_direct": {
+    "5": {
+      "tps": {
+        "n": 10,
+        "mean": 2.499288306279442,
+        "median": 2.499235478869489,
+        "sd": 0.003372679626179592,
+        "p95": 2.503587666161556
+      },
+      "latency_ms": {
+        "n": 50,
+        "mean": 1997.0999663200018,
+        "median": 1997.374616499883,
+        "sd": 4.028868567577503,
+        "p95": 2002.9653709998456
+      },
+      "failures": 0
+    },
+    "10": {
+      "tps": {
+        "n": 10,
+        "mean": 4.998374464191507,
+        "median": 4.997738208138621,
+        "sd": 0.004791638342870621,
+        "p95": 5.009561283732584
+      },
+      "latency_ms": {
+        "n": 100,
+        "mean": 1993.4432932299887,
+        "median": 1994.0627635000965,
+        "sd": 4.631572967680115,
+        "p95": 1999.6607230000336
+      },
+      "failures": 0
+    },
+    "25": {
+      "tps": {
+        "n": 10,
+        "mean": 12.492200902408005,
+        "median": 12.496203789214707,
+        "sd": 0.04204191902401581,
+        "p95": 12.538008163046426
+      },
+      "latency_ms": {
+        "n": 250,
+        "mean": 1971.182774120016,
+        "median": 1973.3458565001456,
+        "sd": 21.02220282834,
+        "p95": 2001.342521999959
+      },
+      "failures": 0
+    },
+    "50": {
+      "tps": {
+        "n": 10,
+        "mean": 24.951896107487553,
+        "median": 24.979652950534707,
+        "sd": 0.1848017849867806,
+        "p95": 25.148543721216832
+      },
+      "latency_ms": {
+        "n": 500,
+        "mean": 1912.8271052840091,
+        "median": 1920.8464970001842,
+        "sd": 65.29399191518704,
+        "p95": 2000.6350080002449
+      },
+      "failures": 0
+    }
+  }
+}

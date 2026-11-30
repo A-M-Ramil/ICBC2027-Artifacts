@@ -1,0 +1,89 @@
+Using ProVerif: C:\Users\Ahammod Munim Ramil\Desktop\proverif2.05\proverif.exe
+==============================================================================
+p1_human_registration.pv
+==============================================================================
+  [is false        ] not event(Anchored(d,g))
+  [is true         ] not attacker(skIRM[])
+  [is true         ] not attacker(pepper[])
+  [is true         ] secret skD
+  [is true         ] Weak secret govVictim
+  [is true         ] event(Anchored(d,g)) ==> event(Committed(d,g))
+  [is true         ] event(GovVerified(d,g)) ==> event(Enrolled(g))
+  (0.0s)
+  mutation testing:
+    gov_valid                KILLED (0.0s)
+        breaks: event(GovVerified(d,g)) ==> event(Enrolled(g))
+    only_registrar           KILLED (0.0s)
+        breaks: event(Anchored(d,g)) ==> event(Committed(d,g))
+    NOPEPPER                 KILLED (0.0s)
+        breaks: Weak secret govVictim
+==============================================================================
+p2_agent_registration.pv
+==============================================================================
+  [is false        ] not (event(AgentRegistered(a,didOf(p),m_2)) && event(HonestOwner(p)))
+  [is true         ] secret skOwner
+  [is true         ] secret skA
+  [is true         ] event(AgentRegistered(a,didOf(p),m_2)) && event(HonestOwner(p)) ==> event(OwnerRegistersAgent(didOf(p),a,m_2))
+  [is true         ] event(AgentRegistered(didOf(pa),o,m_2)) && event(HonestAgent(pa)) ==> event(AgentConsents(pa,o,m_2))
+  (0.0s)
+  mutation testing:
+    agent_pop                KILLED (0.0s)
+        breaks: event(AgentRegistered(didOf(pa),o,m_2)) && event(HonestAgent(pa)) ==> event(AgentConsents(pa,o,m_2))
+    owner_did_control        KILLED (0.0s)
+        breaks: event(AgentRegistered(a,didOf(p),m_2)) && event(HonestOwner(p)) ==> event(OwnerRegistersAgent(didOf(p),a,m_2))
+==============================================================================
+p345_credential_lifecycle.pv
+==============================================================================
+  [is false        ] not (event(Accepted(lid_7,n_4)) && event(HolderGot(lid_7)))
+  [is false        ] not event(Revoked(x_4))
+  [is true         ] not attacker_p1(skI[])
+  [is true         ] not attacker_p1(skIeth[])
+  [is true         ] secret ls
+  [is true         ] inj-event(Accepted(lid_7,n_4)) ==> inj-event(Presented(lid_7,n_4)) || event(IssuedCorrupt(lid_7))
+  [is true         ] event(Accepted(lid_7,n_4)) ==> event(Issued(lid_7)) || event(IssuedCorrupt(lid_7))
+  [is true         ] event(Anchored(x_4)) ==> event(IssuerAnchors(x_4))
+  [is true         ] event(Revoked(x_4)) ==> event(IssuerRevokes(x_4))
+  [is true         ] not (event(AcceptedP1(lid_7,n_4)) && event(Revoked(h(lid_7))))
+  (0.1s)
+  mutation testing:
+    issuer_trusted           KILLED (0.1s)
+        breaks: inj-event(Accepted(lid_7,n_4)) ==> inj-event(Presented(lid_7,n_4)) || event(IssuedCorrupt(lid_7))
+    nonce_fresh              KILLED (0.1s)
+        breaks: inj-event(Accepted(lid_7,n_4)) ==> inj-event(Presented(lid_7,n_4)) || event(IssuedCorrupt(lid_7))
+    only_issuer_issue        KILLED (0.1s)
+        breaks: event(Anchored(x_4)) ==> event(IssuerAnchors(x_4))
+    only_issuer_revoke       KILLED (0.1s)
+        breaks: event(Revoked(x_4)) ==> event(IssuerRevokes(x_4))
+    status_valid             KILLED (0.1s)
+        breaks: not (event(AcceptedP1(lid_7,n_4)) && event(Revoked(h(lid_7))))
+==============================================================================
+p6_delegation_execution.pv
+==============================================================================
+  [is false        ] not (event(Executed(o_5,a_6,amt_5,lim_8,tn_5)) && event(HonestAgent(a_6)))
+  [is false        ] not event(DelegRevoked(pk(skO[]),a_6))
+  [is true         ] not attacker_p1(skO[])
+  [is true         ] secret skAgent
+  [is true         ] secret skUnreg
+  [is true         ] event(Executed(o_5,a_6,amt_5,lim_8,tn_5)) ==> event(OwnerDelegates(o_5,a_6,lim_8))
+  [is true         ] event(Executed(o_5,a_6,amt_5,lim_8,tn_5)) ==> event(AgentRequests(a_6,amt_5,tn_5)) || event(Compromised(a_6))
+  [is true         ] event(DelegRevoked(pk(skO[]),a_6)) ==> event(OwnerRevokes(pk(skO[]),a_6))
+  [is true         ] event(Executed(o_5,a_6,amt_5,lim_8,tn_5)) ==> event(AgentBound(o_5,a_6))
+  [is true         ] event(AgentBound(o_5,a_6)) && event(HonestAgent(a_6)) ==> event(AgentConsents(a_6,o_5))
+  [is true         ] not event(ExecutedP1(o_5,a_6,amt_5))
+  (0.1s)
+  mutation testing:
+    agent_pop                KILLED (0.1s)
+        breaks: event(AgentBound(o_5,a_6)) && event(HonestAgent(a_6)) ==> event(AgentConsents(a_6,o_5))
+    agent_registered         KILLED (0.1s)
+        breaks: event(Executed(o_5,a_6,amt_5,lim_8,tn_5)) ==> event(AgentBound(o_5,a_6))
+    perm_active              KILLED (0.1s)
+        breaks: not event(ExecutedP1(o_5,a_6,amt_5))
+    tx_sig                   KILLED (0.1s)
+        breaks: event(Executed(o_5,a_6,amt_5,lim_8,tn_5)) ==> event(OwnerDelegates(o_5,a_6,lim_8))
+        breaks: event(Executed(o_5,a_6,amt_5,lim_8,tn_5)) ==> event(AgentRequests(a_6,amt_5,tn_5)) || event(Compromised(a_6))
+        breaks: event(DelegRevoked(pk(skO[]),a_6)) ==> event(OwnerRevokes(pk(skO[]),a_6))
+    wallet_owner             KILLED (0.1s)
+        breaks: event(Executed(o_5,a_6,amt_5,lim_8,tn_5)) ==> event(OwnerDelegates(o_5,a_6,lim_8))
+        breaks: event(Executed(o_5,a_6,amt_5,lim_8,tn_5)) ==> event(AgentRequests(a_6,amt_5,tn_5)) || event(Compromised(a_6))
+==============================================================================
+ALL GOOD

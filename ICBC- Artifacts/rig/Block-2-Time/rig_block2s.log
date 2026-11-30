@@ -1,0 +1,104 @@
+==============================================================================
+EXPERIMENTAL ENVIRONMENT
+==============================================================================
+  os          : Linux 6.6.87.2-microsoft-standard-WSL2 (x86_64)
+  cpu         : AMD Ryzen 5 5600 6-Core Processor
+  python      : 3.12.3
+  web3py      : 7.14.0
+  anvil       : anvil 0.2.0 (10f1402 2024-05-25T00:17:06.450190017Z)
+  solc        : 0.8.25+commit.b61c2a91
+  evm_target  : paris
+  acapy       : 1.2.0
+  kubo        : 0.39.0
+  chain_mode  : block-time=2s
+  anvil_automine: False
+  scope       : single machine, localhost, WAN latency excluded
+  receipt_poll_ms: 5.0
+  client_threads: 64
+
+==============================================================================
+CONTRACT DEPLOYMENT (strict: stale artifacts abort the run)
+==============================================================================
+  DIDRegistry.json           bytecode sha256[:12]=26fb9f00cedb  deploy gas=429,737
+  AgentRegistry.json         bytecode sha256[:12]=03be9299bd82  deploy gas=738,975
+  CredentialRegistry.json    bytecode sha256[:12]=f1f98485f374  deploy gas=518,287
+  DelegationRegistry.json    bytecode sha256[:12]=4880c120fa1b  deploy gas=352,260
+  AgentWallet.json           bytecode sha256[:12]=59ec921df89a  deploy gas=509,498
+  AgentWallet funded: 100 ETH
+  Binding digest Python == Solidity; fixed agent accounts bound in AgentRegistry
+
+==============================================================================
+GAS PROFILE (first use vs steady state)
+==============================================================================
+  P1 registerDID                                 158,156 gas | L1 $  5.93 | L2 $ 0.0198  
+  P2 registerAgent (owner's 1st agent)           240,189 gas | L1 $  9.01 | L2 $ 0.0300  new array slot + sig check
+  P2 registerAgent (owner's 2nd+ agent)          223,057 gas | L1 $  8.36 | L2 $ 0.0279  sig check
+  P2 deactivateAgent                              33,349 gas | L1 $  1.25 | L2 $ 0.0042  
+  P3 issueCredential                             227,965 gas | L1 $  8.55 | L2 $ 0.0285  
+  P5 revokeCredential                             47,961 gas | L1 $  1.80 | L2 $ 0.0060  
+  P6 setPermission (fresh agent)                 137,558 gas | L1 $  5.16 | L2 $ 0.0172  new storage slots
+  P6 setPermission (update existing)              43,658 gas | L1 $  1.64 | L2 $ 0.0055  slot rewrite
+  P6 revokePermission                             28,940 gas | L1 $  1.09 | L2 $ 0.0036  
+  P6 executeTrade (new recipient account)         97,188 gas | L1 $  3.64 | L2 $ 0.0121  includes new-account cost
+  P6 executeTrade (burn addr, 1st call)           96,972 gas | L1 $  3.64 | L2 $ 0.0121  may include new-account cost
+  P6 executeTrade (burn addr, steady)             71,972 gas | L1 $  2.70 | L2 $ 0.0090  
+  P6 executeTrade (budgeted, 1st in epoch)        94,467 gas | L1 $  3.54 | L2 $ 0.0118  new spent slot
+  P6 executeTrade (budgeted, steady)              77,367 gas | L1 $  2.90 | L2 $ 0.0097  spent slot update
+
+  USD assumptions: ETH=$2500, L1=15.0 gwei, L2=0.05 gwei. L2 figure is execution gas only
+  (excludes L1 data-posting cost). These are inputs, not measurements.
+
+==============================================================================
+SECURITY SCENARIOS (revert reason + mined status 0 + state unchanged; 10 repeats)
+==============================================================================
+  PASS  S1  Non-issuer revokes credential                  blocked 10/10 | control 10/10 | ('revert: Not authorized issuer', '0x08c379a00
+  PASS  S2  Non-issuer issues credential                   blocked 10/10 | control 10/10 | ('revert: Not authorized issuer', '0x08c379a00
+  PASS  S3  Register agent under victim's owner DID        blocked 10/10 | control 10/10 | ('revert: Caller does not own ownerDID', '0x08
+  PASS  S3b Re-register existing agent DID (overwrite)     blocked 10/10 | control 10/10 | ('revert: Agent DID already exists!', '0x08c37
+  PASS  S4  Revoked credential reports Revoked             blocked 10/10 | control 10/10 | status=Revoked
+  PASS  S5  Re-issue same credID to un-revoke              blocked 10/10 | control 10/10 | ('revert: Credential already exists', '0x08c37
+  PASS  S6  Trade after delegation revoked                 blocked 10/10 | control 10/10 | ('revert: ACCESS DENIED: Delegation Policy Vio
+  PASS  S7  Trade above delegated limit                    blocked 10/10 | control 10/10 | ('revert: ACCESS DENIED: Delegation Policy Vio
+  PASS  S8  Non-owner revokes another's delegation         blocked 10/10 | control 10/10 | ('revert: No active delegation', '0x08c379a000
+  PASS  S9  Trade after delegation expired                 blocked 10/10 | control 10/10 | ('revert: ACCESS DENIED: Delegation Policy Vio
+  PASS  S10 Delegated but unregistered agent trades        blocked 10/10 | control 10/10 | ('revert: AGENT NOT REGISTERED', '0x08c379a000
+  PASS  S11 Bind agent key without its signature           blocked 10/10 | control 10/10 | ('revert: Invalid agent signature', '0x08c379a
+  PASS  S12 Trade after agent identity deactivated         blocked 10/10 | control 10/10 | ('revert: AGENT NOT REGISTERED', '0x08c379a000
+  PASS  S13 Second DID with a used gov ID (Sybil)          blocked 10/10 | control 10/10 | ('0x2e687a78', '0x2e687a78')
+  PASS  S14 Re-register an existing DID (takeover)         blocked 10/10 | control 10/10 | ('0x338c38da', '0x338c38da')
+  PASS  S15 Outsider anchors DID, skipping IRM (KYC bypass) blocked 10/10 | control 10/10 | ('0x82b42900', '0x82b42900')
+  PASS  S16 Many small trades exceed total budget          blocked 10/10 | control 10/10 | ('revert: ACCESS DENIED: Budget Exhausted', '0
+
+  Note: S4 is a registry-level check. The full end-to-end check (BC Wallet presentation
+  rejected after revocation) is a manual demo against the live stack.
+  Repeats confirm determinism, they are not independent statistical trials.
+
+==============================================================================
+LATENCY BREAKDOWN (service level; N=30 after 5 discarded warm-up runs)
+==============================================================================
+  Operation          |      Gas |   ACA-Py |     IPFS |    Chain | Total mean |   median |      SD |      p95
+  -----------------------------------------------------------------------------------------------------------
+  P1_registerDID     |  158,164 |     14.8 |     17.2 |   1967.0 |     1999.0 |   1998.4 |     2.7 |   2002.9
+  P2_registerAgent   |  240,167 |     13.3 |     16.6 |   1971.3 |     2001.2 |   2000.5 |     3.1 |   2005.3
+  P3_issueCred       |  227,956 |      0.0 |     17.9 |   1981.5 |     1999.5 |   1999.9 |     2.9 |   2004.0
+  P5_revokeCred      |   47,959 |      0.0 |      0.0 |   1999.9 |     1999.9 |   2000.2 |     3.1 |   2004.2
+  P6_setPermission   |  137,557 |      0.0 |      0.0 |   2000.0 |     2000.0 |   1999.8 |     2.9 |   2006.1
+  P6_executeTrade    |   71,972 |      0.0 |      0.0 |   2000.4 |     2000.4 |   2001.0 |     3.2 |   2005.7
+
+  All times in ms. Scope: contract + ACA-Py + IPFS calls made directly by this rig,
+  not the FastAPI path. P3 excludes BC Wallet delivery. Chain time depends on the
+  Anvil mining mode shown in the environment block.
+
+==============================================================================
+DIRECT SCALING (rig -> chain, independent signers, 10 runs per N)
+==============================================================================
+  [setup] provisioning 50 agent EOAs...
+  N= 5 | TPS    2.5 +-   0.0 (over 10 runs) | latency median 1997.4 ms, p95 2003.0 ms | failures 0
+  N=10 | TPS    5.0 +-   0.0 (over 10 runs) | latency median 1994.1 ms, p95 1999.7 ms | failures 0
+  N=25 | TPS   12.5 +-   0.0 (over 10 runs) | latency median 1973.3 ms, p95 2001.3 ms | failures 0
+  N=50 | TPS   25.0 +-   0.2 (over 10 runs) | latency median 1920.8 ms, p95 2000.6 ms | failures 0
+
+  This is client + node processing rate on a zero/low block-time dev chain,
+  not blockchain TPS.
+
+Results saved to icbc_results_v5_final_block2.json
